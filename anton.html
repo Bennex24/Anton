@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Anton Musik</title>
+<style>
+  :root{
+    --bg:#0f1115; --bg2:#171a21; --card:#1d212b; --card2:#242a36;
+    --text:#f2f4f8; --muted:#9aa3b2; --accent:#1ed760; --accent2:#14a34a;
+    --line:#2a303c; --danger:#ff5a5a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 70% -10%,#1b2030 0,var(--bg) 55%);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    overflow:hidden;
+  }
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+  /* Top bar */
+  header{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 18px;border-bottom:1px solid var(--line);
+    background:rgba(15,17,21,.6);backdrop-filter:blur(8px);
+  }
+  .logo{font-size:22px;font-weight:800;letter-spacing:.5px}
+  .logo span{color:var(--accent)}
+  .device-pill{
+    margin-left:auto;display:flex;align-items:center;gap:8px;
+    background:var(--card);border:1px solid var(--line);
+    padding:9px 14px;border-radius:999px;font-size:15px;font-weight:600;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--danger)}
+  .dot.on{background:var(--accent)}
+
+  /* Search */
+  .searchbar{padding:14px 18px 6px}
+  .searchbar input{
+    width:100%;padding:16px 18px;font-size:18px;border-radius:14px;
+    border:1px solid var(--line);background:var(--card);color:var(--text);
+  }
+  .searchbar input::placeholder{color:var(--muted)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:10px;padding:10px 18px;overflow-x:auto}
+  .tab{
+    flex:0 0 auto;padding:11px 20px;border-radius:999px;font-size:16px;font-weight:700;
+    background:var(--card);border:1px solid var(--line);color:var(--muted);
+  }
+  .tab.active{background:var(--accent);color:#06240f;border-color:var(--accent)}
+
+  /* Content grid */
+  main{flex:1;overflow-y:auto;padding:8px 18px 140px;-webkit-overflow-scrolling:touch}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:16px;
+  }
+  .tile{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:12px;cursor:pointer;transition:transform .08s,background .15s;
+  }
+  .tile:active{transform:scale(.96);background:var(--card2)}
+  .tile img{
+    width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;
+    background:var(--bg2);display:block;
+  }
+  .tile .t{margin-top:10px;font-size:15px;font-weight:700;line-height:1.25;
+    overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .tile .s{margin-top:3px;font-size:13px;color:var(--muted);
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+  .section-title{font-size:15px;color:var(--muted);font-weight:700;
+    margin:18px 2px 4px;text-transform:uppercase;letter-spacing:.5px}
+
+  /* Now playing bar */
+  .nowbar{
+    position:fixed;left:0;right:0;bottom:0;
+    display:flex;align-items:center;gap:14px;
+    padding:14px 18px calc(14px + env(safe-area-inset-bottom));
+    background:rgba(23,26,33,.96);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);
+  }
+  .nowbar img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--bg2)}
+  .nowinfo{flex:1;min-width:0}
+  .nowinfo .nt{font-size:16px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .nowinfo .na{font-size:14px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .controls{display:flex;align-items:center;gap:6px}
+  .cbtn{
+    width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+    background:var(--card);border:1px solid var(--line);color:var(--text);
+  }
+  .cbtn.play{background:var(--accent);border-color:var(--accent);color:#06240f;width:62px;height:62px}
+  .cbtn:active{transform:scale(.92)}
+  .cbtn svg{width:26px;height:26px}
+
+  /* Overlays */
+  .screen{
+    position:fixed;inset:0;z-index:50;display:none;flex-direction:column;
+    background:var(--bg);padding:26px 22px;overflow-y:auto;
+  }
+  .screen.show{display:flex}
+  .screen h1{font-size:26px;margin:0 0 6px}
+  .screen p{color:var(--muted);font-size:16px;line-height:1.5;margin:6px 0}
+  .screen label{display:block;font-weight:700;margin:18px 0 6px;font-size:15px}
+  .screen input{width:100%;padding:15px 16px;font-size:16px;border-radius:12px;
+    border:1px solid var(--line);background:var(--card);color:var(--text)}
+  .btn{
+    display:block;width:100%;padding:17px;margin-top:22px;border:none;
+    border-radius:14px;background:var(--accent);color:#06240f;
+    font-size:18px;font-weight:800;cursor:pointer;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+  .code{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font-family:ui-monospace,monospace;font-size:14px;
+    word-break:break-all;margin:6px 0;user-select:all}
+  .step{display:flex;gap:12px;margin:16px 0}
+  .step .n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent);
+    color:#06240f;font-weight:800;display:grid;place-items:center;font-size:15px}
+  .step .x{flex:1}
+  .toast{
+    position:fixed;left:50%;bottom:120px;transform:translateX(-50%);
+    background:#000;border:1px solid var(--line);padding:12px 20px;border-radius:12px;
+    font-size:15px;z-index:100;opacity:0;transition:opacity .25s;pointer-events:none;max-width:88%}
+  .toast.show{opacity:1}
+  .empty{color:var(--muted);text-align:center;padding:50px 20px;font-size:16px}
+  .devrow{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;
+    background:var(--card);border:1px solid var(--line);margin:8px 0;font-size:16px;font-weight:600}
+  .devrow.sel{border-color:var(--accent);background:var(--card2)}
+  .devrow .r{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--muted)}
+  .devrow.sel .r{border-color:var(--accent);background:var(--accent)}
+  .spin{width:40px;height:40px;border:4px solid var(--line);border-top-color:var(--accent);
+    border-radius:50%;animation:sp 1s linear infinite;margin:40px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">Anton<span>·</span>Musik</div>
+    <button class="device-pill" id="devicePill" onclick="openDevices()">
+      <span class="dot" id="devDot"></span><span id="devName">Gerät wählen</span>
+    </button>
+  </header>
+
+  <div class="searchbar">
+    <input id="searchInput" placeholder="Suchen: Song, Album, Künstler…"
+      enterkeyhint="search" autocomplete="off">
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="home" onclick="switchTab('home')">Start</button>
+    <button class="tab" data-tab="playlists" onclick="switchTab('playlists')">Playlists</button>
+    <button class="tab" data-tab="albums" onclick="switchTab('albums')">Alben</button>
+  </div>
+
+  <main id="main">
+    <div class="spin"></div>
+  </main>
+
+  <div class="nowbar" id="nowbar" style="display:none">
+    <img id="npImg" alt="">
+    <div class="nowinfo">
+      <div class="nt" id="npTitle">–</div>
+      <div class="na" id="npArtist"></div>
+    </div>
+    <div class="controls">
+      <button class="cbtn" onclick="prev()" aria-label="Zurück">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="cbtn play" id="playBtn" onclick="togglePlay()" aria-label="Abspielen">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="cbtn" onclick="next()" aria-label="Weiter">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zm-1.5 6L6 6v12z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Setup screen -->
+<div class="screen" id="setupScreen">
+  <h1>Einmalige Einrichtung</h1>
+  <p>Damit die App deine Musik zeigen und auf <b>Anton</b> abspielen darf, legst du einmal eine kostenlose Spotify-App an. Dauert ~3 Minuten.</p>
+
+  <div class="step"><div class="n">1</div><div class="x">
+    Öffne <b>developer.spotify.com/dashboard</b>, logge dich mit deinem Spotify-Konto ein und klicke <b>Create app</b>.
+  </div></div>
+  <div class="step"><div class="n">2</div><div class="x">
+    Name und Beschreibung frei wählen. Als <b>Redirect URI</b> trägst du <b>genau</b> diese Adresse ein (antippen kopiert sie):
+    <div class="code" id="redirectUri" onclick="copyUri()">…</div>
+    Haken bei <b>Web API</b> setzen, dann <b>Save</b>.
+  </div></div>
+  <div class="step"><div class="n">3</div><div class="x">
+    In den App-Einstellungen (Settings) findest du die <b>Client ID</b>. Kopiere sie hier rein:
+  </div></div>
+
+  <label for="clientId">Client ID</label>
+  <input id="clientId" placeholder="z.B. 3a1f8c…" autocomplete="off">
+
+  <button class="btn" onclick="saveClientId()">Mit Spotify verbinden</button>
+</div>
+
+<!-- Devices screen -->
+<div class="screen" id="deviceScreen">
+  <h1>Wo soll es spielen?</h1>
+  <p>Wähle deinen Echo Show „Anton". Tipp: Er taucht nur auf, wenn Spotify dort gerade aktiv ist – sag einmal „Alexa, spiel Musik", dann erscheint er.</p>
+  <div id="deviceList"><div class="spin"></div></div>
+  <button class="btn ghost" onclick="loadDevices()">Neu laden</button>
+  <button class="btn" onclick="closeDevices()">Fertig</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCOPES = "user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative user-library-read";
+const REDIRECT = location.origin + location.pathname;
+
+const store = {
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+
+let token = null, clientId = null, deviceId = null, deviceName = null;
+let isPlaying = false, pollTimer = null;
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* ---------- PKCE ---------- */
+function rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);
+  return Array.from(a,b=>("0"+b.toString(16)).slice(-2)).join("");}
+async function sha256(s){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return d;}
+function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+
+async function login(){
+  const verifier = rand(48);
+  store.set("pkce_verifier", verifier);
+  const challenge = b64url(await sha256(verifier));
+  const p = new URLSearchParams({
+    client_id: clientId, response_type:"code", redirect_uri:REDIRECT,
+    scope:SCOPES, code_challenge_method:"S256", code_challenge:challenge
+  });
+  location.href = "https://accounts.spotify.com/authorize?"+p;
+}
+
+async function exchangeCode(code){
+  const verifier = store.get("pkce_verifier");
+  const body = new URLSearchParams({
+    client_id:clientId, grant_type:"authorization_code", code,
+    redirect_uri:REDIRECT, code_verifier:verifier
+  });
+  const r = await fetch("https://accounts.spotify.com/api/token",{
+    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+  const j = await r.json();
+  if(j.access_token){
+    token=j.access_token;
+    store.set("token",j.access_token);
+    store.set("refresh",j.refresh_token||"");
+    store.set("expires", Date.now()+ (j.expires_in*1000));
+    history.replaceState({},"",REDIRECT);
+    return true;
+  }
+  return false;
+}
+
+async function refresh(){
+  const rt = store.get("refresh");
+  if(!rt) return false;
+  const body=new URLSearchParams({client_id:clientId,grant_type:"refresh_token",refresh_token:rt});
+  const r=await fetch("https://accounts.spotify.com/api/token",{
+    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+  const j=await r.json();
+  if(j.access_token){
+    token=j.access_token;store.set("token",j.access_token);
+    if(j.refresh_token)store.set("refresh",j.refresh_token);
+    store.set("expires",Date.now()+(j.expires_in*1000));
+    return true;
+  }
+  return false;
+}
+
+/* ---------- API ---------- */
+async function api(path,opts={}){
+  if(Date.now() > (+store.get("expires")||0) - 30000){ await refresh(); }
+  opts.headers={...(opts.headers||{}),Authorization:"Bearer "+token};
+  const url = path.startsWith("http")?path:"https://api.spotify.com/v1"+path;
+  const r=await fetch(url,opts);
+  if(r.status===401){ if(await refresh()){return api(path,opts);} logout(); return null; }
+  if(r.status===204) return {};
+  if(!r.ok){ let e; try{e=await r.json()}catch(_){}
+    throw new Error(e?.error?.message||("HTTP "+r.status)); }
+  const txt=await r.text(); return txt?JSON.parse(txt):{};
+}
+
+/* ---------- UI data ---------- */
+function img(arr){return arr&&arr.length?arr[arr.length-1].url:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3C/svg%3E";}
+
+function tile(imgUrl,title,sub,onclick){
+  const d=document.createElement('div');d.className='tile';
+  d.innerHTML=`<img src="${imgUrl}" loading="lazy"><div class="t">${esc(title)}</div><div class="s">${esc(sub||'')}</div>`;
+  d.onclick=onclick;return d;
+}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+let cache={playlists:null,albums:null};
+
+async function loadHome(){
+  const m=document.getElementById('main');m.innerHTML='<div class="spin"></div>';
+  try{
+    const [pl,saved,top]=await Promise.all([
+      api("/me/playlists?limit=12"),
+      api("/me/albums?limit=12"),
+      api("/me/top/tracks?limit=10").catch(()=>({items:[]}))
+    ]);
+    cache.playlists=pl.items; cache.albums=saved.items.map(x=>x.album);
+    m.innerHTML='';
+    if(pl.items.length){
+      m.appendChild(sec("Deine Playlists"));
+      const g=grid();pl.items.slice(0,6).forEach(p=>g.appendChild(
+        tile(img(p.images),p.name,(p.tracks?.total||0)+" Titel",()=>playContext(p.uri))));
+      m.appendChild(g);
+    }
+    if(saved.items.length){
+      m.appendChild(sec("Zuletzt gespeichert"));
+      const g=grid();saved.items.slice(0,6).forEach(x=>{const a=x.album;g.appendChild(
+        tile(img(a.images),a.name,a.artists.map(ar=>ar.name).join(", "),()=>playContext(a.uri)))});
+      m.appendChild(g);
+    }
+    if(!pl.items.length&&!saved.items.length)
+      m.innerHTML='<div class="empty">Noch nichts gefunden. Nutze die Suche oben.</div>';
+  }catch(e){m.innerHTML='<div class="empty">Fehler: '+esc(e.message)+'</div>';}
+}
+
+async function loadPlaylists(){
+  const m=document.getElementById('main');m.innerHTML='<div class="spin"></div>';
+  try{const pl=cache.playlists?{items:cache.playlists}:await api("/me/playlists?limit=50");
+    m.innerHTML='';const g=grid();
+    pl.items.forEach(p=>g.appendChild(tile(img(p.images),p.name,(p.tracks?.total||0)+" Titel",()=>playContext(p.uri))));
+    m.appendChild(g);
+    if(!pl.items.length)m.innerHTML='<div class="empty">Keine Playlists.</div>';
+  }catch(e){m.innerHTML='<div class="empty">Fehler: '+esc(e.message)+'</div>';}
+}
+
+async function loadAlbums(){
+  const m=document.getElementById('main');m.innerHTML='<div class="spin"></div>';
+  try{const sv=await api("/me/albums?limit=50");
+    m.innerHTML='';const g=grid();
+    sv.items.forEach(x=>{const a=x.album;g.appendChild(
+      tile(img(a.images),a.name,a.artists.map(ar=>ar.name).join(", "),()=>playContext(a.uri)))});
+    m.appendChild(g);
+    if(!sv.items.length)m.innerHTML='<div class="empty">Keine gespeicherten Alben.</div>';
+  }catch(e){m.innerHTML='<div class="empty">Fehler: '+esc(e.message)+'</div>';}
+}
+
+let searchT=null;
+async function doSearch(q){
+  const m=document.getElementById('main');m.innerHTML='<div class="spin"></div>';
+  try{const r=await api("/search?type=track,album,playlist&limit=12&q="+encodeURIComponent(q));
+    m.innerHTML='';
+    if(r.tracks?.items?.length){
+      m.appendChild(sec("Songs"));const g=grid();
+      r.tracks.items.forEach(t=>g.appendChild(tile(img(t.album.images),t.name,
+        t.artists.map(a=>a.name).join(", "),()=>playTrack(t.uri))));m.appendChild(g);
+    }
+    if(r.albums?.items?.length){
+      m.appendChild(sec("Alben"));const g=grid();
+      r.albums.items.forEach(a=>g.appendChild(tile(img(a.images),a.name,
+        a.artists.map(ar=>ar.name).join(", "),()=>playContext(a.uri))));m.appendChild(g);
+    }
+    if(r.playlists?.items?.length){
+      m.appendChild(sec("Playlists"));const g=grid();
+      r.playlists.items.filter(Boolean).forEach(p=>g.appendChild(tile(img(p.images),p.name,
+        p.owner?.display_name||"",()=>playContext(p.uri))));m.appendChild(g);
+    }
+    if(!m.children.length)m.innerHTML='<div class="empty">Nichts gefunden.</div>';
+  }catch(e){m.innerHTML='<div class="empty">Fehler: '+esc(e.message)+'</div>';}
+}
+
+function sec(t){const d=document.createElement('div');d.className='section-title';d.textContent=t;return d;}
+function grid(){const d=document.createElement('div');d.className='grid';return d;}
+
+/* ---------- Playback ---------- */
+async function ensureDevice(){
+  if(deviceId) return true;
+  await loadDevicesData();
+  if(!deviceId){ openDevices(); toast("Bitte zuerst „Anton" wählen"); return false; }
+  return true;
+}
+async function playContext(uri){
+  if(!await ensureDevice())return;
+  try{await api("/me/player/play?device_id="+deviceId,{method:"PUT",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({context_uri:uri})});
+    toast("▶ Läuft auf "+deviceName);setTimeout(poll,600);
+  }catch(e){toast("Fehler: "+e.message);}
+}
+async function playTrack(uri){
+  if(!await ensureDevice())return;
+  try{await api("/me/player/play?device_id="+deviceId,{method:"PUT",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({uris:[uri]})});
+    toast("▶ Läuft auf "+deviceName);setTimeout(poll,600);
+  }catch(e){toast("Fehler: "+e.message);}
+}
+async function togglePlay(){
+  try{ if(isPlaying){await api("/me/player/pause",{method:"PUT"});}
+    else{await api("/me/player/play"+(deviceId?"?device_id="+deviceId:""),{method:"PUT"});}
+    setTimeout(poll,400);
+  }catch(e){toast("Fehler: "+e.message);}
+}
+async function next(){try{await api("/me/player/next",{method:"POST"});setTimeout(poll,600);}catch(e){toast(e.message);}}
+async function prev(){try{await api("/me/player/previous",{method:"POST"});setTimeout(poll,600);}catch(e){toast(e.message);}}
+
+async function poll(){
+  try{const s=await api("/me/player");
+    const bar=document.getElementById('nowbar');
+    if(s&&s.item){
+      bar.style.display='flex';
+      document.getElementById('npImg').src=img(s.item.album?.images);
+      document.getElementById('npTitle').textContent=s.item.name;
+      document.getElementById('npArtist').textContent=(s.item.artists||[]).map(a=>a.name).join(", ");
+      isPlaying=s.is_playing;
+      document.getElementById('playBtn').innerHTML=isPlaying
+        ?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'
+        :'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+      if(s.device&&s.device.id){deviceId=s.device.id;deviceName=s.device.name;updatePill();}
+    }
+  }catch(e){}
+}
+
+/* ---------- Devices ---------- */
+async function loadDevicesData(){
+  try{const d=await api("/me/player/devices");
+    const anton=d.devices.find(x=>/anton/i.test(x.name));
+    if(anton){deviceId=anton.id;deviceName=anton.name;store.set("devId",anton.id);store.set("devName",anton.name);}
+    updatePill();return d.devices;
+  }catch(e){return [];}
+}
+function updatePill(){
+  document.getElementById('devName').textContent=deviceName||"Gerät wählen";
+  document.getElementById('devDot').classList.toggle('on',!!deviceId);
+}
+async function loadDevices(){
+  const list=document.getElementById('deviceList');list.innerHTML='<div class="spin"></div>';
+  const devs=await loadDevicesData();
+  list.innerHTML='';
+  if(!devs.length){list.innerHTML='<div class="empty">Keine Geräte aktiv.<br>Sag „Alexa, spiel Musik", dann neu laden.</div>';return;}
+  devs.forEach(d=>{
+    const row=document.createElement('div');row.className='devrow'+(d.id===deviceId?' sel':'');
+    row.innerHTML=`<span>${esc(d.name)}</span><span style="color:var(--muted);font-size:13px">${esc(d.type)}</span><span class="r"></span>`;
+    row.onclick=()=>{deviceId=d.id;deviceName=d.name;store.set("devId",d.id);store.set("devName",d.name);
+      updatePill();loadDevices();};
+    list.appendChild(row);
+  });
+}
+function openDevices(){document.getElementById('deviceScreen').classList.add('show');loadDevices();}
+function closeDevices(){document.getElementById('deviceScreen').classList.remove('show');}
+
+/* ---------- Tabs ---------- */
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.getElementById('searchInput').value='';
+  if(t==='home')loadHome();else if(t==='playlists')loadPlaylists();else loadAlbums();
+}
+
+/* ---------- Setup ---------- */
+function copyUri(){navigator.clipboard?.writeText(REDIRECT).then(()=>toast("Kopiert ✓"));}
+function saveClientId(){
+  const v=document.getElementById('clientId').value.trim();
+  if(!v){toast("Bitte Client ID eingeben");return;}
+  clientId=v;store.set("clientId",v);login();
+}
+function logout(){store.del("token");store.del("refresh");store.del("expires");token=null;location.reload();}
+
+/* ---------- Boot ---------- */
+async function boot(){
+  document.getElementById('redirectUri').textContent=REDIRECT;
+  clientId=store.get("clientId");
+  deviceId=store.get("devId");deviceName=store.get("devName");updatePill();
+
+  const params=new URLSearchParams(location.search);
+  if(params.get("code")&&clientId){
+    const ok=await exchangeCode(params.get("code"));
+    if(!ok){toast("Login fehlgeschlagen");}
+  }
+  token=store.get("token");
+
+  if(!clientId){ document.getElementById('setupScreen').classList.add('show'); return; }
+  if(!token){ document.getElementById('setupScreen').classList.remove('show'); login(); return; }
+
+  // logged in
+  document.getElementById('setupScreen').classList.remove('show');
+  loadHome();
+  poll();
+  pollTimer=setInterval(poll,5000);
+
+  document.getElementById('searchInput').addEventListener('input',e=>{
+    clearTimeout(searchT);const q=e.target.value.trim();
+    if(!q){switchTab('home');return;}
+    searchT=setTimeout(()=>doSearch(q),450);
+  });
+}
+boot();
+</script>
+</body>
+</html>
